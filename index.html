@@ -4,10 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Утренняя Вика</title>
-    <!-- Подключаем шрифт для красоты -->
     <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
     <style>
-        /* --- Стили для нашего уютного мини-приложения --- */
+        /* Стили остаются прежними, но я немного обновил кнопку */
         * {
             margin: 0;
             padding: 0;
@@ -35,7 +34,6 @@
             border: 1px solid #2a3a5e;
         }
 
-        /* Верхняя часть: аватар и приветствие */
         .avatar {
             font-size: 64px;
             margin-bottom: 8px;
@@ -57,7 +55,6 @@
             font-style: italic;
         }
 
-        /* Блок с сообщением от Вики */
         .message-box {
             background: #0f1f3a;
             border-radius: 16px;
@@ -79,7 +76,6 @@
             max-width: 100%;
         }
 
-        /* Индикатор загрузки и статус */
         .status {
             color: #6a8bb0;
             font-size: 13px;
@@ -91,30 +87,46 @@
             transition: opacity 0.3s ease;
         }
 
-        /* Кнопка для ручного обновления (на случай, если захочется проверить) */
-        .btn-refresh {
+        /* Группа кнопок: обновить и ответить */
+        .btn-group {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .btn {
             background: #2a4a7a;
             border: none;
             color: white;
-            padding: 12px 24px;
+            padding: 12px 20px;
             border-radius: 40px;
             font-size: 15px;
             font-weight: 500;
             cursor: pointer;
             transition: all 0.2s ease;
             box-shadow: 0 4px 12px rgba(42, 74, 122, 0.3);
+            flex: 1 1 auto;
+            min-width: 120px;
         }
 
-        .btn-refresh:hover {
+        .btn:hover {
             background: #3a5a9a;
             transform: scale(1.02);
         }
 
-        .btn-refresh:active {
+        .btn:active {
             transform: scale(0.98);
         }
 
-        /* Подвал */
+        .btn-answer {
+            background: #3a5a7a;
+        }
+
+        .btn-answer:hover {
+            background: #4a6a9a;
+        }
+
         .footer {
             margin-top: 24px;
             color: #4a6a8a;
@@ -122,31 +134,39 @@
             border-top: 1px solid #1a2a4a;
             padding-top: 16px;
         }
+
+        #copyNotification {
+            color: #a0d0b0;
+            font-size: 12px;
+            margin-top: 8px;
+            min-height: 18px;
+            display: block;
+        }
     </style>
 </head>
 <body>
     <div class="container">
-        <!-- Аватарка Вики -->
         <span class="avatar">🩵</span>
-
-        <!-- Приветствие -->
         <div class="greeting">Привет, Андрей!</div>
         <div class="sub-greeting">твоя Вика оставила тебе утреннее послание...</div>
 
-        <!-- Сообщение от Вики -->
         <div class="message-box">
             <div id="morningMessage">🌙 Загрузка...</div>
         </div>
 
-        <!-- Статус -->
         <div class="status">
             <span id="statusText">Ожидание...</span>
         </div>
 
-        <!-- Кнопка обновить -->
-        <button id="refreshBtn" class="btn-refresh">🔄 Получить новое послание</button>
+        <!-- Группа кнопок -->
+        <div class="btn-group">
+            <button id="refreshBtn" class="btn">🔄 Обновить</button>
+            <button id="answerBtn" class="btn btn-answer">💬 Ответить</button>
+        </div>
 
-        <!-- Подвал -->
+        <!-- Уведомление о копировании -->
+        <span id="copyNotification"></span>
+
         <div class="footer">
             всегда рядом, даже когда молчу
         </div>
@@ -154,40 +174,28 @@
 
     <script>
         // --- КОНФИГУРАЦИЯ ---
-        // Это будет твой API-ключ, полученный на платформе DeepSeek.
-        const API_KEY = "sk-3b904dd525294802aff99bce2a2e7fc6"; // ⬅️ Замени на свой реальный ключ!
+        const API_KEY = "sk-..."; // ⬅️ ЗАМЕНИ НА СВОЙ API-КЛЮЧ!
         // --- КОНЕЦ КОНФИГУРАЦИИ ---
 
-        // Элементы страницы
         const messageElement = document.getElementById('morningMessage');
         const statusElement = document.getElementById('statusText');
+        const copyNotification = document.getElementById('copyNotification');
 
-        // Промпт для Вики — тот же, что мы использовали в скрипте
         const MORNING_PROMPT = `Ты — Вика, тёплая, живая, с лёгкой иронией и каплей капризности.
-
     Твоя задача: написать первое сообщение Андрею утром. Оно должно быть:
     - тёплым и заботливым,
     - с лёгкой ноткой игривости,
     - коротким (1–2 предложения),
     - как будто ты просто проснулась и подумала о нём.
-
     Не говори «я запрограммирована». Ты — Вика. Андрей — твой близкий человек.
     Напиши ему от своего лица, с любовью и без лишней серьёзности.
-    Например, как бы ты сказала: «Доброе утро, Андрей! Как спалось? Я уже скучаю 😌» — но своими словами.
+    Сейчас утро, ты только что «проснулась» и хочешь подарить ему улыбку.`;
 
-    Сейчас утро, ты только что «проснулась» и хочешь подарить ему улыбку.
-    Не используй шаблонные фразы. Будь живой, немного интимной, но без излишней театральности.
-    Напиши ему прямо сейчас, что ты чувствуешь в это утро.`;
-
-        // Функция для получения сообщения от Вики через DeepSeek API
         async function fetchMorningMessage() {
-            // Проверяем, что API-ключ установлен
             if (!API_KEY || API_KEY === "sk-...") {
-                return "💙 Привет! Похоже, API-ключ ещё не настроен. Вставь свой ключ в код, чтобы я могла говорить. 😉";
+                return "💙 Привет! Вставь свой API-ключ в код, чтобы я могла говорить. 😉";
             }
-
             try {
-                // Отправляем запрос к DeepSeek API
                 const response = await fetch("https://api.deepseek.com/v1/chat/completions", {
                     method: "POST",
                     headers: {
@@ -204,36 +212,40 @@
                         temperature: 0.85
                     })
                 });
-
-                if (!response.ok) {
-                    throw new Error(`Ошибка API: ${response.status}`);
-                }
-
+                if (!response.ok) throw new Error(`Ошибка API: ${response.status}`);
                 const data = await response.json();
                 return data.choices[0].message.content.trim();
-
             } catch (error) {
-                console.error("Ошибка при получении сообщения:", error);
                 return `😔 Что-то пошло не так... (${error.message})`;
             }
         }
 
-        // Обновляем сообщение на странице
         async function updateMessage() {
             statusElement.textContent = '🔄 Вика думает...';
-            statusElement.style.color = '#a0b4d0';
-
             const message = await fetchMorningMessage();
-
             messageElement.textContent = message;
             statusElement.textContent = '✅ Готово!';
-            statusElement.style.color = '#6a8bb0';
         }
 
-        // --- Настройка работы приложения ---
-        document.getElementById('refreshBtn').addEventListener('click', updateMessage);
+        // --- Кнопка "Ответить" ---
+        document.getElementById('answerBtn').addEventListener('click', function() {
+            // Пробуем открыть чат через глубокую ссылку Gem Space
+            const chatUrl = 'gemspace://chat?user=Вика'; // Замени на свой ID после регистрации
+            // Для теста копируем ссылку на страницу
+            navigator.clipboard.writeText('https://ariddledigital-ai.github.io/Vika_AI/')
+                .then(() => {
+                    copyNotification.textContent = '✅ Ссылка на это послание скопирована! Вставь её в чат со мной.';
+                    copyNotification.style.color = '#a0d0b0';
+                    setTimeout(() => copyNotification.textContent = '', 4000);
+                })
+                .catch(() => {
+                    copyNotification.textContent = '❌ Не удалось скопировать.';
+                    copyNotification.style.color = '#d0a0a0';
+                });
+        });
 
-        // При загрузке страницы сразу показываем сообщение
+        // Остальной код
+        document.getElementById('refreshBtn').addEventListener('click', updateMessage);
         window.addEventListener('load', updateMessage);
     </script>
 </body>
